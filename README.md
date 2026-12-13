@@ -1,4 +1,4 @@
-# EventPass — Full-Stack Event Ticket Booking System
+# Full-Stack Event Ticket Booking System
 
 A full-stack Event Ticket Booking System built using **Test-Driven Development (TDD)** with a **FastAPI + MongoDB** RESTful backend (`server/`) and a **React + Vite + Tailwind CSS** single-page frontend (`client/`).
 
