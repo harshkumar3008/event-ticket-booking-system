@@ -50,3 +50,72 @@ event-ticket-booking-system/
 │   ├── tests/               # Pytest async integration test suite
 │   └── requirements.txt
 └── screenshots/             # Application UI & test suite verification screenshots
+
+
+```
+
+## System Architecture & Workflow
+
+```text
++---------------------------------------------------------------------------------------------------+
+| CLIENT SPA (React + Vite + Tailwind CSS)                                                          |
+|                                                                                                   |
+|  +-----------------------+  +-----------------------+  +-------------------+  +----------------+  |
+|  |   Login & Register    |  |   Events Dashboard    |  |  Booking Modal &  |  |  Admin Studio  |  |
+|  | (Forms, Role Select,  |  |   & Search (Category, |  |    My Bookings    |  |  (Event CRUD,  |  |
+|  |      Validation)      |  |  Venue, Date, Price)  |  | (Qty, Cancel Ctrl)|  | Seat Allocation)| |
+|  +-----------+-----------+  +-----------+-----------+  +---------+---------+  +-------+--------+  |
+|              |                          |                        |                    |           |
+|              +--------------------------+------------------------+--------------------+           |
+|                                         |                                                         |
+|                                         v                                                         |
+|                        +---------------------------------+                                        |
+|                        |   AuthContext & Axios Client    |                                        |
+|                        | (JWT State, Bearer Interceptor) |                                        |
+|                        +----------------+----------------+                                        |
++-----------------------------------------|---------------------------------------------------------+
+                                          |
+                                          | REST API Requests over HTTPS / JSON
+                                          | (Authorization: Bearer <token>)
+                                          v
++---------------------------------------------------------------------------------------------------+
+| FASTAPI BACKEND SERVER (Python 3.11)                                                              |
+|                                                                                                   |
+|  +---------------------------------------------------------------------------------------------+  |
+|  |                                     API Routers (/api)                                      |  |
+|  |     /auth/register, /auth/login  |  /events, /events/search, /events/:id  |  /bookings/*    |  |
+|  +----------------------------------------------+----------------------------------------------+  |
+|                                                 |                                                 |
+|                                                 v                                                 |
+|  +---------------------------------------------------------------------------------------------+  |
+|  |                                  Security & RBAC Guards                                     |  |
+|  |            PyJWT Verification, get_current_user Dependency, require_admin Guard             |  |
+|  +----------------------------------------------+----------------------------------------------+  |
+|                                                 |                                                 |
+|                                                 v                                                 |
+|  +---------------------------------------------------------------------------------------------+  |
+|  |                                  Business Logic Services                                    |  |
+|  |                                                                                             |  |
+|  |  +--------------------------+  +--------------------------+  +---------------------------+  |  |
+|  |  |       AuthService        |  |       EventService       |  |      BookingService       |  |  |
+|  |  |    (Password Hashing,    |  |   (Unique Code Check,    |  |    (Atomic Seat Lock,     |  |  |
+|  |  |       JWT Minting)       |  |  UTC Norm, Search Query) |  | Price Snapshot, Cancel)   |  |  |
+|  |  +------------+-------------+  +------------+-------------+  +-------------+-------------+  |  |
+|  +---------------|-----------------------------|------------------------------|----------------+  |
++------------------|-----------------------------|------------------------------|-------------------+
+                   |                             |                              |
+                   | Async Driver (Motor)        | Auth & Event Queries         | Atomic Booking &
+                   | (AsyncIOMotorClient)        |                              | Seat Restorations
+                   v                             v                              v
++---------------------------------------------------------------------------------------------------+
+| MONGODB DATABASE (Async Motor Driver)                                                             |
+|                                                                                                   |
+|  +--------------------------+     +--------------------------+     +---------------------------+  |
+|  |    [users collection]    |     |   [events collection]    |     |   [bookings collection]   |  |
+|  |                          |     |                          |     |                           |  |
+|  | • User ID, Name, Email   |     | • Event ID, Code, Name   |     | • Booking ID, User ID     |  |
+|  | • Hashed Password        |     | • Venue, Category, Price |     | • Event ID, Tickets       |  |
+|  | • Role (User / Admin)    |     | • Date/Time              |     | • Total Price, Booked At  |  |
+|  |                          |     | • Seats Available ($inc) |     | • Status (Confirmed/Cncl) |  |
+|  +--------------------------+     +--------------------------+     +---------------------------+  |
++---------------------------------------------------------------------------------------------------+
